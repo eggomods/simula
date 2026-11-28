@@ -300,7 +300,7 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 			}
 
 			OriginHolder oldOrigin = mutable.getOrigin(oldLayer);
-			OriginHolder newOrigin = OriginManager.getInstance().getAsResult(oldLayer.id()).result().orElse(null);
+			OriginHolder newOrigin = OriginManager.getInstance().getAsResult(oldOrigin.id()).result().orElse(null);
 
 			if (!newLayer.getOrigins().contains(oldOrigin) || newOrigin == null) {
 				Simula.LOGGER.error("Removed unregistered origin \"{}\" from layer \"{}\" on player {}!", oldOrigin.id(), newLayer.id(), player.getName().getString());
