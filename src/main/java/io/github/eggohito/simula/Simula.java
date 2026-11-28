@@ -1,12 +1,14 @@
 package io.github.eggohito.simula;
 
 import io.github.eggohito.simula.command.OriginCommand;
+import io.github.eggohito.simula.integration.SimulaPowerIntegrations;
 import io.github.eggohito.simula.layer.manager.LayerManager;
 import io.github.eggohito.simula.network.SimulaServerboundPacketListener;
 import io.github.eggohito.simula.network.packet.SimulaPackets;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.attachment.SimulaEntityAttachments;
 import io.github.eggohito.simula.registry.command.SimulaArgumentTypes;
+import io.github.eggohito.simula.registry.power.SimulaPowerTypes;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
@@ -40,8 +42,12 @@ public class Simula implements ModInitializer {
 		SimulaArgumentTypes.registerAll();
 		SimulaEntityAttachments.registerAll();
 
+		SimulaPowerTypes.registerAll();
+
 		OriginManager.getInstance().init();
 		LayerManager.getInstance().init();
+
+		SimulaPowerIntegrations.init();
 
 	}
 

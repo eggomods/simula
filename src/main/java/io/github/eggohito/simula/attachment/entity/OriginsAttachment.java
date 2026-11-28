@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.eggohito.kaya.mixin.access.EntityAccessor;
 import io.github.eggohito.simula.layer.LayerHolder;
 import io.github.eggohito.simula.layer.manager.LayerManager;
 import io.github.eggohito.simula.origin.OriginHolder;
@@ -16,7 +15,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Unit;
-import net.minecraft.world.entity.Entity;
 
 import java.util.List;
 import java.util.Map;
@@ -33,15 +31,6 @@ public record OriginsAttachment(ImmutableMap<LayerHolder, OriginHolder> origins,
 		ByteBufCodecs.BOOL, OriginsAttachment::hadOriginsBefore,
 		OriginsAttachment::new
 	);
-
-	public static void onChanged(Entity entity, OriginsAttachment oldValue, OriginsAttachment newValue) {
-
-		//  If there is no old value and a new value, it means the attachment was initialized
-		if (oldValue == null && newValue != null && !((EntityAccessor) entity).isFirstTick()) {
-			//  TODO: add power type for origin chosen callback
-		}
-
-	}
 
 	record Entry(ResourceLocation layer, ResourceLocation origin) {
 

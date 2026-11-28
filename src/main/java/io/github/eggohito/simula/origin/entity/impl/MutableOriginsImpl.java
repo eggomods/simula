@@ -19,6 +19,7 @@ import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.origin.entity.MutableOrigins;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.attachment.SimulaEntityAttachments;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,13 +29,16 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class MutableOriginsImpl extends AbstractOrigins implements MutableOrigins {
 
+	private final List<Runnable> deferredTasks = new ObjectArrayList<>();
 	private final MutablePowers mutablePowers;
+
 	private boolean hadOriginsBefore;
 	private boolean changed = false;
 
@@ -140,16 +144,24 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 
 	@Override
 	public void onChosen(boolean hadOriginsBefore) {
-		ChoseOriginEvents.FULL.invoker().onChosen(owner, hadOriginsBefore);
+		this.deferredTasks.add(() -> ChoseOriginEvents.FULL.invoker().onChosen(owner, hadOriginsBefore));
 	}
 
 	@Override
 	public void onPartiallyChosen(OriginHolder origin, boolean hadOriginsBefore) {
-		ChoseOriginEvents.PARTIAL.invoker().onPartiallyChosen(owner, origin, hadOriginsBefore);
+		this.deferredTasks.add(() -> ChoseOriginEvents.PARTIAL.invoker().onPartiallyChosen(owner, origin, hadOriginsBefore));
 	}
 
 	@Override
 	public void close() {
+
+		Iterator<Runnable> taskIterator = this.deferredTasks.iterator();
+		this.mutablePowers.close();
+
+		while (taskIterator.hasNext()) {
+			taskIterator.next().run();
+			taskIterator.remove();
+		}
 
 		if (!this.owner.level().isClientSide() && this.changed) {
 
@@ -163,7 +175,6 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 
 		}
 
-		this.mutablePowers.close();
 		this.changed = false;
 
 	}
@@ -182,8 +193,6 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 
 		this.origins.put(layer, origin);
 		this.hadOriginsBefore = this.allLayersHaveOrigins();
-
-		//  TODO: trigger an advancement criterion trigger here?
 
 		return this.changed = true;
 
@@ -258,11 +267,13 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 
 	private static void onJoin(MutableOrigins mutable, ServerPlayer player) {
 
+		boolean hadOriginsBefore = mutable.hadOriginsBefore();
 		boolean allLayersHadOrigins = mutable.allLayersHaveOrigins();
+
 		mutable.checkLayers(true);
 
 		if (!allLayersHadOrigins && mutable.allLayersHaveOrigins()) {
-			mutable.onChosen(mutable.hadOriginsBefore());
+			mutable.onChosen(hadOriginsBefore);
 		}
 
 		// TODO: check for fake players before setting the attachment and sending the clientbound packet for opening
