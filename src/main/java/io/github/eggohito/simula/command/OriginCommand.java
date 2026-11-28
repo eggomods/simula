@@ -55,7 +55,7 @@ public final class OriginCommand {
 
 			var node = literal("set")
 				.then(argument("targets", EntityArgument.entities())
-					.then(argument("layer", LayerArgument.layer())
+					.then(argument("layer", LayerArgument.enabledLayer())
 						.then(literal("empty")
 							.executes(SetArgument::executeWithEmpty))
 						.then(argument("origin", OriginArgument.fromLayer("layer"))
@@ -143,7 +143,7 @@ public final class OriginCommand {
 				.executes(context -> randomizeAll(context, true))
 				.then(argument("targets", EntityArgument.players())
 					.executes(context -> randomizeAll(context, false))
-					.then(argument("layer", LayerArgument.layer())
+					.then(argument("layer", LayerArgument.enabledLayer())
 						.executes(RandomArgument::randomizeSpecific)));
 
 			return node.build();

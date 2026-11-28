@@ -1,5 +1,7 @@
 package io.github.eggohito.simula.origin;
 
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.eggohito.kaya.context.ContextValidatable;
@@ -7,6 +9,7 @@ import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.provider.custom.bool.ConstantBooleanProvider;
 import io.github.eggohito.kaya.util.tag.TagLike;
 import io.github.eggohito.simula.Simula;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
@@ -14,10 +17,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 public record OriginHolder(ResourceLocation id, Origin value, Origin.Display display) implements Comparable<OriginHolder>, ContextValidatable {
@@ -80,6 +81,26 @@ public record OriginHolder(ResourceLocation id, Origin value, Origin.Display dis
 
 	public static Set<OriginHolder> specials() {
 		return Set.copyOf(SPECIALS);
+	}
+
+	public static CompletableFuture<Suggestions> suggestIds(Iterable<OriginHolder> origins, SuggestionsBuilder builder) {
+
+		String input = builder.getRemaining().toLowerCase(Locale.ROOT);
+		SharedSuggestionProvider.filterResources(
+			origins,
+			input,
+			OriginHolder::id,
+			origin -> {
+
+				if (!origin.special()) {
+					builder.suggest(origin.id().toString(), origin.display().name());
+				}
+
+			}
+		);
+
+		return builder.buildFuture();
+
 	}
 
 }

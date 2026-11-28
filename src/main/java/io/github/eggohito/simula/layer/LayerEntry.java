@@ -10,7 +10,6 @@ import io.github.eggohito.kaya.condition.Condition;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidatable;
 import io.github.eggohito.kaya.context.ContextValidator;
-import io.github.eggohito.kaya.util.SuggestionProviderHelper;
 import io.github.eggohito.kaya.util.alias.CustomRegistryAlias;
 import io.github.eggohito.kaya.util.tag.TagLike;
 import io.github.eggohito.simula.Simula;
@@ -72,7 +71,7 @@ public sealed interface LayerEntry extends ContextValidatable {
 
 		@Override
 		public void suggestIds(SuggestionsBuilder builder) {
-			SuggestionProviderHelper.suggestResources(entries().elements(), builder, OriginHolder::id);
+			OriginHolder.suggestIds(entries().elements(), builder);
 		}
 
 		@Override
@@ -116,7 +115,7 @@ public sealed interface LayerEntry extends ContextValidatable {
 
 		@Override
 		public void suggestIds(SuggestionsBuilder builder) {
-			SuggestionProviderHelper.suggestResources(entries().elements(), builder, OriginHolder::id);
+			OriginHolder.suggestIds(entries().elements(), builder);
 		}
 
 		@Override

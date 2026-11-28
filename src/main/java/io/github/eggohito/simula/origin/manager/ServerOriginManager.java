@@ -3,8 +3,10 @@ package io.github.eggohito.simula.origin.manager;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.context.ContextValidator;
@@ -21,6 +23,7 @@ import io.github.eggohito.simula.event.OriginPreparation;
 import io.github.eggohito.simula.network.packet.clientbound.ClientboundUpdateOriginsPacket;
 import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.registry.SimulaRegistryKeys;
+import io.github.eggohito.simula.util.ObjectsUtil;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
@@ -57,6 +60,24 @@ public class ServerOriginManager extends AbstractContentAndTagManager<ResourceLo
 
 	private volatile ImmutableMap<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags = ImmutableMap.of();
 	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
+
+	@Override
+	public DataResult<OriginHolder> getAsResult(ResourceLocation key) {
+
+		try {
+			return DataResult.success(this.getForCommands(key));
+		}
+
+		catch (CommandSyntaxException e) {
+			return DataResult.error(e::getMessage);
+		}
+
+	}
+
+	@Override
+	public OriginHolder getForCommands(ResourceLocation key) throws CommandSyntaxException {
+		return ObjectsUtil.nonNullOrThrow(this.contents.get(key), () -> UNREGISTERED_ORIGIN_ERROR.create(key));
+	}
 
 	@Override
 	public void init() {

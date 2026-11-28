@@ -2,7 +2,9 @@ package io.github.eggohito.simula.layer.manager;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.context.ContextValidator;
@@ -20,6 +22,7 @@ import io.github.eggohito.simula.network.packet.clientbound.ClientboundUpdateLay
 import io.github.eggohito.simula.origin.entity.impl.MutableOriginsImpl;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.SimulaRegistryKeys;
+import io.github.eggohito.simula.util.ObjectsUtil;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -49,6 +52,24 @@ public class ServerLayerManager extends AbstractContentManager<ResourceLocation,
 
 	private final JsonFileToIdConverter loader = JsonFileToIdConverter.registry(SimulaRegistryKeys.LAYER);
 	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
+
+	@Override
+	public DataResult<LayerHolder> getAsResult(ResourceLocation key) {
+
+		try {
+			return DataResult.success(this.getForCommands(key));
+		}
+
+		catch (CommandSyntaxException e) {
+			return DataResult.error(e::getMessage);
+		}
+
+	}
+
+	@Override
+	public LayerHolder getForCommands(ResourceLocation key) throws CommandSyntaxException {
+		return ObjectsUtil.nonNullOrThrow(this.contents.get(key), () -> UNREGISTERED_LAYER_ERROR.create(key));
+	}
 
 	@Override
 	public void init() {
