@@ -19,9 +19,9 @@ import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.origin.entity.MutableOrigins;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.attachment.SimulaEntityAttachments;
+import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -56,6 +56,22 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 	}
 
 	@Override
+	public boolean setOriginRandomly(Context context, LayerHolder layer) {
+		return !context.level().isClientSide()
+			&& this.setOriginRandomlyInternal(context, layer);
+	}
+
+	@Override
+	public boolean setOriginRandomly(LayerHolder layer) {
+
+		try (Reporter.Scoped reporter = new Reporter.Scoped(layer.getPath(), problems -> Simula.LOGGER.warn("Found problems while setting random origin of layer \"{}\" for entity {}:\n{}", layer.id(), owner.getName().getString(), problems))) {
+			return !owner.level().isClientSide()
+				&& this.setOriginRandomlyInternal(ContextHelper.builderForEntity(owner).withReporter(reporter).build(owner.level()), layer);
+		}
+
+	}
+
+	@Override
 	public boolean removeLayer(LayerHolder layer) {
 		return !owner.level().isClientSide()
 			&& this.removeLayerInternal(layer);
@@ -63,6 +79,10 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 
 	@Override
 	public boolean checkLayers(boolean checkDefaults) {
+
+		if (owner.level().isClientSide()) {
+			return false;
+		}
 
 		Level level = owner.level();
 		List<LayerHolder> layers = LayerManager.getInstance().getAllEnabled();
@@ -102,23 +122,9 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 
 				}
 
-				if (!layer.value().allowsRandom()) {
-					continue;
-				}
-
 				try (Reporter.Scoped reporter = new Reporter.Scoped(path, problems -> Simula.LOGGER.warn("Found problems while checking auto-choosing random layer \"{}\" for entity {}:\n{}", layer.id(), owner.getName().getString(), problems))) {
 
-					RandomSource random = level.getRandom();
-					List<OriginHolder> randomOrigins = layer.getRandomOrigins(builder.withReporter(reporter).build(level));
-
-					if (randomOrigins.isEmpty()) {
-						continue;
-					}
-
-					int randomIndex = random.nextInt(randomOrigins.size());
-					OriginHolder randomOrigin = randomOrigins.get(randomIndex);
-
-					if (this.setOrigin(layer, randomOrigin)) {
+					if (this.setOriginRandomly(builder.withReporter(reporter).build(level), layer)) {
 						return true;
 					}
 
@@ -180,6 +186,20 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 		//  TODO: trigger an advancement criterion trigger here?
 
 		return this.changed = true;
+
+	}
+
+	private boolean setOriginRandomlyInternal(Context context, LayerHolder layer) {
+
+		if (!layer.value().allowsRandom()) {
+			return false;
+		}
+
+		List<OriginHolder> randoms = layer.getRandomOrigins(context);
+		OriginHolder origin = Util.getRandomSafe(randoms, owner.getRandom()).orElse(null);
+
+		return origin != null
+			&& this.setOrigin(layer, origin);
 
 	}
 

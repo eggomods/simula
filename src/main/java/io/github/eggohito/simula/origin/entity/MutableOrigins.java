@@ -1,5 +1,6 @@
 package io.github.eggohito.simula.origin.entity;
 
+import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.simula.attachment.entity.OriginsAttachment;
 import io.github.eggohito.simula.layer.LayerHolder;
 import io.github.eggohito.simula.layer.manager.LayerManager;
@@ -20,6 +21,12 @@ public interface MutableOrigins extends Origins, AutoCloseable {
 	boolean setOrigin(LayerHolder layer, OriginHolder origin);
 
 	boolean removeLayer(LayerHolder layer);
+
+
+	boolean setOriginRandomly(Context context, LayerHolder layer);
+
+	boolean setOriginRandomly(LayerHolder layer);
+
 
 	/**
 	 *  <p>Checks each enabled layers from the {@linkplain LayerManager layer manager} if it has a default origin or

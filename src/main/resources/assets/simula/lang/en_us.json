@@ -1,7 +1,15 @@
 {
 	"commands.simula.origin.not_registered_to_layer": "Origin '%s' is not registered to layer '%s'",
-	"commands.simula.origin.set.fail.origin_not_allowed": "Using '%s' is not allowed in this context!",
+	"commands.simula.origin.random.fail.multiple": "Could not pick a random origin for %s entities in %s layer(s)",
+	"commands.simula.origin.random.fail.single": "Could not pick a random origin for %s in %s layer(s)",
+	"commands.simula.origin.random.layer.fail.multiple": "Could not pick a random origin for %s entities in layer '%s'",
+	"commands.simula.origin.random.layer.fail.single": "Could not pick a random origin for %s in layer '%s'",
+	"commands.simula.origin.random.layer.success.multiple": "Successfully picked a random origin for %s entities in layer '%s'",
+	"commands.simula.origin.random.layer.success.single": "Successfully picked a random origin ('%s') for %s in layer '%s'",
+	"commands.simula.origin.random.success.multiple": "Successfully picked a random origin for %s entities in %s layer(s) in total",
+	"commands.simula.origin.random.success.single": "Successfully picked a random origin for %s in %s layer(s)",
 	"commands.simula.origin.set.fail.multiple": "%s entities already has their origin in layer '%s' set to '%s'",
+	"commands.simula.origin.set.fail.origin_not_allowed": "Using '%s' is not allowed in this context!",
 	"commands.simula.origin.set.fail.single": "Entity %s already has their origin in layer '%s' set to '%s'",
 	"commands.simula.origin.set.success.multiple": "Successfully set origins of %s entities in layer '%s' to '%s'",
 	"commands.simula.origin.set.success.single": "Successfully set origin of %s in layer '%s' to '%s'"

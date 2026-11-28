@@ -9,8 +9,12 @@ import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.simula.command.argument.LayerArgument;
 import io.github.eggohito.simula.command.argument.OriginArgument;
 import io.github.eggohito.simula.layer.LayerHolder;
+import io.github.eggohito.simula.layer.manager.LayerManager;
 import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.origin.entity.MutableOrigins;
+import io.github.eggohito.simula.origin.entity.Origins;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -39,6 +43,7 @@ public final class OriginCommand {
 			.build();
 
 		baseNode.addChild(SetArgument.node());
+		baseNode.addChild(RandomArgument.node());
 
 		rootNode.addChild(baseNode);
 
@@ -120,6 +125,139 @@ public final class OriginCommand {
 
 				else {
 					commandContext.getSource().sendSuccess(() -> Component.translatableEscape("commands.simula.origin.set.success.multiple", processedTargets.size(), layer.display().name(), origin.display().name()), true);
+				}
+
+			}
+
+			return processedTargets.size();
+
+		}
+
+	}
+
+	private static final class RandomArgument {
+
+		private static CommandNode<CommandSourceStack> node() {
+
+			var node = literal("random")
+				.executes(context -> randomizeAll(context, true))
+				.then(argument("targets", EntityArgument.players())
+					.executes(context -> randomizeAll(context, false))
+					.then(argument("layer", LayerArgument.layer())
+						.executes(RandomArgument::randomizeSpecific)));
+
+			return node.build();
+
+		}
+
+		private static int randomizeAll(CommandContext<CommandSourceStack> commandContext, boolean self) throws CommandSyntaxException {
+
+			CommandSourceStack source = commandContext.getSource();
+
+			List<Entity> targets = self ? ObjectArrayList.of(source.getEntityOrException()) : new ObjectArrayList<>(EntityArgument.getEntities(commandContext, "targets"));
+			Object2IntMap<Entity> processedTargets = new Object2IntOpenHashMap<>();
+
+			for (var target : targets) {
+
+				try (MutableOrigins mutable = MutableOrigins.create(target)) {
+
+					int processedLayers = 0;
+
+					for (var layer : LayerManager.getInstance().values()) {
+
+						if (mutable.setOriginRandomly(layer)) {
+							processedLayers++;
+						}
+
+					}
+
+					if (processedLayers != 0) {
+						processedTargets.put(target, processedLayers);
+					}
+
+				}
+
+			}
+
+			int total = processedTargets.values()
+				.intStream()
+				.sum();
+
+			if (processedTargets.isEmpty()) {
+
+				if (targets.size() == 1) {
+					throw MiscUtil.createCommandException(Component.translatableEscape("commands.simula.origin.random.fail.single", targets.getFirst().getName(), LayerManager.getInstance().size()));
+				}
+
+				else {
+					throw MiscUtil.createCommandException(Component.translatableEscape("commands.simula.origin.random.fail.multiple", targets.size(), LayerManager.getInstance().size()));
+				}
+
+			}
+
+			else {
+
+				if (processedTargets.size() == 1) {
+
+					var first = processedTargets.object2IntEntrySet()
+						.iterator()
+						.next();
+
+					source.sendSuccess(() -> Component.translatableEscape("commands.simula.origin.random.success.single", first.getKey().getName(), first.getIntValue()), true);
+
+				}
+
+				else {
+					source.sendSuccess(() -> Component.translatableEscape("commands.simula.origin.random.success.multiple", processedTargets.size(), total), true);
+				}
+
+			}
+
+			return total;
+
+		}
+
+		private static int randomizeSpecific(CommandContext<CommandSourceStack> commandContext) throws CommandSyntaxException {
+
+			CommandSourceStack source = commandContext.getSource();
+			LayerHolder layer = LayerArgument.getLayer(commandContext, "layer");
+
+			List<Entity> targets = new ObjectArrayList<>(EntityArgument.getEntities(commandContext, "targets"));
+			List<Entity> processedTargets = new ObjectArrayList<>();
+
+			for (var target : targets) {
+
+				try (MutableOrigins mutable = MutableOrigins.create(target)) {
+
+					if (mutable.setOriginRandomly(layer)) {
+						processedTargets.add(target);
+					}
+
+				}
+
+			}
+
+			if (processedTargets.isEmpty()) {
+
+				if (targets.size() == 1) {
+					throw MiscUtil.createCommandException(Component.translatableEscape("commands.simula.origin.random.layer.fail.single", targets.getFirst().getName(), layer.display().name()));
+				}
+
+				else {
+					throw MiscUtil.createCommandException(Component.translatableEscape("commands.simula.origin.random.layer.fail.multiple", targets.size(), layer.display().name()));
+				}
+
+			}
+
+			else {
+
+				if (processedTargets.size() == 1) {
+					Entity first = processedTargets.getFirst();
+					source.sendSuccess(() -> Component.translatableEscape("commands.simula.origin.random.layer.success.single", Origins.getOrThrow(first).getOrigin(layer).display().name(), first.getName(), layer.display().name()), true);
+				}
+
+				else {
+					source.sendSuccess(() -> Component.translatableEscape("commands.simula.origin.random.success.multiple", processedTargets.size(), layer.display().name()), true);
 				}
 
 			}

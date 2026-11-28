@@ -18,6 +18,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 public record LayerHolder(ResourceLocation id, Layer value, Layer.Display display) implements Comparable<LayerHolder>, ContextValidatable {
 
@@ -60,7 +61,7 @@ public record LayerHolder(ResourceLocation id, Layer value, Layer.Display displa
 	public List<OriginHolder> getRandomOrigins(Context context) {
 
 		Multimap<Context, OriginHolder> origins = this.value().getOriginsAsMap(context);
-		origins.entries().removeIf(entry -> value().properties().randomOption().test(entry.getKey(), value(), entry.getValue()));
+		origins.entries().removeIf(Predicate.not(entry -> value().properties().randomOption().test(entry.getKey(), value(), entry.getValue())));
 
 		List<OriginHolder> sorted = new ObjectArrayList<>(origins.values());
 		sorted.sort(OriginHolder::compareTo);

@@ -27,15 +27,7 @@ public sealed abstract class AbstractOrigins implements Origins permits OriginsI
 
 	@Override
 	public OriginHolder getOrigin(LayerHolder layer) {
-
-		if (LayerManager.getInstance().containsKey(layer)) {
-			return this.origins.computeIfAbsent(layer, ignored -> OriginHolder.EMPTY);
-		}
-
-		else {
-			return this.origins.getOrDefault(layer, OriginHolder.EMPTY);
-		}
-
+		return this.origins.getOrDefault(layer, OriginHolder.EMPTY);
 	}
 
 	@Override

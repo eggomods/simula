@@ -84,11 +84,7 @@ public record OriginsAttachment(ImmutableMap<LayerHolder, OriginHolder> origins,
 				DataResult<OriginHolder> originResult = OriginManager.getInstance().getAsResult(entry.origin());
 				identity = identity.apply2stable((unit, ignored) -> unit, originResult);
 
-				if (originResult.isError()) {
-					continue;
-				}
-
-				origins.put(layerResult.getOrThrow(), originResult.getOrThrow());
+				origins.put(layerResult.getOrThrow(), originResult.result().orElse(OriginHolder.EMPTY));
 
 			}
 
