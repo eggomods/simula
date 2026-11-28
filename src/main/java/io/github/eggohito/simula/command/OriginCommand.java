@@ -28,23 +28,23 @@ public final class OriginCommand {
 		(a, b) -> Component.translatableEscape("commands.simula.origin.not_registered_to_layer", a, b)
 	);
 
+	private static final DynamicCommandExceptionType ORIGIN_NOT_ALLOWED = new DynamicCommandExceptionType(
+		o -> Component.translatableEscape("commands.simula.origin.set.fail.origin_not_allowed", o)
+	);
+
 	public static void register(CommandNode<CommandSourceStack> rootNode) {
 
 		var baseNode = literal("origin")
 			.requires(source -> source.hasPermission(2))
 			.build();
 
-		baseNode.addChild(Set.node());
+		baseNode.addChild(SetArgument.node());
 
 		rootNode.addChild(baseNode);
 
 	}
 
-	private static final class Set {
-
-		private static final DynamicCommandExceptionType ORIGIN_NOT_ALLOWED = new DynamicCommandExceptionType(
-			o -> Component.translatableEscape("commands.simula.origin.set.fail.origin_not_allowed", o)
-		);
+	private static final class SetArgument {
 
 		private static CommandNode<CommandSourceStack> node() {
 
@@ -52,9 +52,9 @@ public final class OriginCommand {
 				.then(argument("targets", EntityArgument.entities())
 					.then(argument("layer", LayerArgument.layer())
 						.then(literal("empty")
-							.executes(Set::executeWithEmpty))
+							.executes(SetArgument::executeWithEmpty))
 						.then(argument("origin", OriginArgument.fromLayer("layer"))
-							.executes(Set::executeWithOrigin))));
+							.executes(SetArgument::executeWithOrigin))));
 
 			return node.build();
 

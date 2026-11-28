@@ -7,9 +7,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.eggohito.kaya.util.MiscUtil;
+import io.github.eggohito.kaya.util.SuggestionProviderHelper;
 import io.github.eggohito.simula.layer.LayerHolder;
 import io.github.eggohito.simula.layer.manager.LayerManager;
-import io.github.eggohito.simula.util.SuggestionProviderHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -39,7 +39,7 @@ public final class LayerArgument implements ArgumentType<LayerHolder> {
 		return new LayerArgument();
 	}
 
-	public static LayerHolder getLayer(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
+	public static LayerHolder getLayer(CommandContext<CommandSourceStack> context, String name) {
 		return context.getArgument(name, LayerHolder.class);
 	}
 

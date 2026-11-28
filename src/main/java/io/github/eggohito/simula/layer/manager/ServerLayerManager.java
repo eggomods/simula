@@ -1,22 +1,19 @@
 package io.github.eggohito.simula.layer.manager;
 
-import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
 import com.google.gson.JsonElement;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.context.ContextValidator;
-import io.github.eggohito.kaya.event.ReloadableServerResourcesEvents;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
+import io.github.eggohito.kaya.manager.AbstractContentManager;
 import io.github.eggohito.kaya.registry.KayaPowerTypes;
 import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.Reporter;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
-import io.github.eggohito.kaya.util.manager.AbstractContentManager;
-import io.github.eggohito.simula.event.SimulaDependencyManagers;
 import io.github.eggohito.simula.layer.Layer;
 import io.github.eggohito.simula.layer.LayerHolder;
 import io.github.eggohito.simula.network.packet.clientbound.ClientboundUpdateLayersPacket;
@@ -25,12 +22,10 @@ import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.SimulaRegistryKeys;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ReloadableServerResources;
@@ -47,12 +42,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.function.Supplier;
 
 public class ServerLayerManager extends AbstractContentManager<ResourceLocation, LayerHolder> implements LayerManager, IdentifiableResourceReloadListener {
 
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private static final Supplier<ImmutableSet<ResourceLocation>> DEPENDENCIES = Suppliers.memoize(() -> Util.make(ImmutableSet.builder(), SimulaDependencyManagers.LAYERS.invoker()::add).build());
 
 	private final JsonFileToIdConverter loader = JsonFileToIdConverter.registry(SimulaRegistryKeys.LAYER);
 	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
@@ -63,10 +56,10 @@ public class ServerLayerManager extends AbstractContentManager<ResourceLocation,
 		MutableOriginsImpl.init();
 
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
-		SimulaDependencyManagers.LAYERS.register(ID, dependencies -> dependencies.add(OriginManager.ID));
+		DEPENDENCIES.add(OriginManager.ID);
 
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.addPhaseOrdering(OriginManager.ID, ID);
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(ID, (player, joined) -> {
+		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(OriginManager.ID, ID);
+		ServerResourceLoadingEvents.RELOAD.register(ID, (player, joined) -> {
 
 			if (!joined) {
 				this.send(player);
@@ -77,8 +70,8 @@ public class ServerLayerManager extends AbstractContentManager<ResourceLocation,
 		ServerPlayConnectionEvents.INIT.addPhaseOrdering(OriginManager.ID, ID);
 		ServerPlayConnectionEvents.INIT.register(ID, (handler, joined) -> this.send(handler.player));
 
-		ReloadableServerResourcesEvents.TAGS_UPDATED.addPhaseOrdering(OriginManager.ID, ID);
-		ReloadableServerResourcesEvents.TAGS_UPDATED.register(ID, this::finalize);
+		ServerResourceLoadingEvents.FINISH.addPhaseOrdering(OriginManager.ID, ID);
+		ServerResourceLoadingEvents.FINISH.register(ID, this::finalize);
 
 	}
 
@@ -89,7 +82,7 @@ public class ServerLayerManager extends AbstractContentManager<ResourceLocation,
 
 	@Override
 	public Collection<ResourceLocation> getFabricDependencies() {
-		return DEPENDENCIES.get();
+		return DEPENDENCIES.freezeAndGet();
 	}
 
 	@Override

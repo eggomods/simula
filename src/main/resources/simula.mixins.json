@@ -3,7 +3,6 @@
 	"package": "io.github.eggohito.simula.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"access.kaya.TagLikeAccessor",
 		"misc.EntityMixin"
 	],
 	"injectors": {

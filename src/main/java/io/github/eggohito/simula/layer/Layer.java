@@ -11,10 +11,9 @@ import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.util.*;
 import io.github.eggohito.kaya.util.tag.TagLike;
 import io.github.eggohito.simula.Simula;
-import io.github.eggohito.simula.codec.SimulaStreamCodecs;
-import io.github.eggohito.simula.mixin.access.kaya.TagLikeAccessor;
 import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.origin.manager.OriginManager;
+import io.github.eggohito.simula.registry.tag.SimulaTagLikes;
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.Util;
@@ -24,8 +23,6 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagEntry;
-import net.minecraft.tags.TagFile;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -40,7 +37,7 @@ public record Layer(List<LayerEntry> origins, TagLike<OriginHolder> randomBlackl
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Layer> STREAM_CODEC = StreamCodec.composite(
 		LayerEntry.STREAM_CODEC.apply(ByteBufCodecs.list()), Layer::origins,
-		SimulaStreamCodecs.ORIGIN_TAG_LIKE, Layer::randomBlacklist,
+		SimulaTagLikes.ORIGIN.streamCodec(), Layer::randomBlacklist,
 		ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), Layer::defaultOrigin,
 		Properties.STREAM_CODEC, Layer::properties,
 		Layer::new
@@ -98,7 +95,7 @@ public record Layer(List<LayerEntry> origins, TagLike<OriginHolder> randomBlackl
 	public Template toTemplate() {
 		return new Template(
 			new LayerEntry.File(origins()),
-			new TagFile(((TagLikeAccessor) (Object) randomBlacklist()).getEntries(), false),
+			new TagLike.File.Inline<>(randomBlacklist()),
 			defaultOrigin(),
 			properties()
 		);
@@ -194,11 +191,11 @@ public record Layer(List<LayerEntry> origins, TagLike<OriginHolder> randomBlackl
 
 	}
 
-	public record Template(LayerEntry.File origins, TagFile randomBlacklist, Optional<ResourceLocation> defaultOrigin, Properties properties) implements ContextValidatable {
+	public record Template(LayerEntry.File origins, TagLike.File<OriginHolder> randomBlacklist, Optional<ResourceLocation> defaultOrigin, Properties properties) implements ContextValidatable {
 
 		public static final MapCodec<Template> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			LayerEntry.File.INLINE_CODEC.fieldOf("origins").forGetter(Template::origins),
-			TagFile.CODEC.optionalFieldOf("random_blacklist", new TagFile(List.of(), false)).forGetter(Template::randomBlacklist),
+			SimulaTagLikes.ORIGIN.fileCodec().optionalFieldOf("random_blacklist", TagLike.File.empty()).forGetter(Template::randomBlacklist),
 			ResourceLocation.CODEC.optionalFieldOf("default_origin").forGetter(Template::defaultOrigin),
 			Properties.MAP_CODEC.forGetter(Template::properties)
 		).apply(instance, Template::new));
@@ -206,7 +203,7 @@ public record Layer(List<LayerEntry> origins, TagLike<OriginHolder> randomBlackl
 		@Override
 		public void validate(ContextValidator validator) {
 			origins().validate(validator.forChild(".origins"));
-			OriginManager.TAG_VALIDATOR.validateFile(randomBlacklist()).resultOrPartial(validator.forChild(".random_blacklist")::reportProblem);
+			randomBlacklist().validate(validator.forChild(".random_blacklist"));
 			defaultOrigin()
 				.map(id -> OriginManager.getInstance().getAsResult(id))
 				.ifPresent(result -> result.resultOrPartial(validator.forChild(".default_origin")::reportProblem));
@@ -215,7 +212,7 @@ public record Layer(List<LayerEntry> origins, TagLike<OriginHolder> randomBlackl
 		public Layer toLayer() {
 			return new Layer(
 				origins().entries(),
-				TagLike.of(randomBlacklist().entries(), OriginManager.TAG_LOOKUP),
+				randomBlacklist().values(),
 				defaultOrigin(),
 				properties()
 			);
@@ -236,27 +233,24 @@ public record Layer(List<LayerEntry> origins, TagLike<OriginHolder> randomBlackl
 				throw new IllegalStateException("Cannot merge layer files \"%s\" and \"%s\", as they have different IDs".formatted(this.id(), that.id()));
 			}
 
-			List<LayerEntry> origins = new ObjectArrayList<>();
-			List<TagEntry> excludedFromRandom = new ObjectArrayList<>();
+			List<String> replacedFields = new ObjectArrayList<>();
 
-			boolean replacedOrigins = that.template().origins().replace();
-			boolean replacedExcludedFromRandom = that.template().randomBlacklist().replace();
+			LayerEntry.File origins = this.template().origins().merge(that.template().origins());
+			TagLike.File<OriginHolder> randomBlacklist = SimulaTagLikes.ORIGIN.merge(this.template().randomBlacklist(), that.template().randomBlacklist());
 
-			if (!replacedOrigins) {
-				origins.addAll(this.template().origins().entries());
+			if (origins.replace()) {
+				replacedFields.add("origins");
 			}
 
-			if (!replacedExcludedFromRandom) {
-				excludedFromRandom.addAll(this.template().randomBlacklist().entries());
+			if (randomBlacklist.replace()) {
+				replacedFields.add("random_blacklist");
 			}
 
-			origins.addAll(that.template().origins().entries());
-			excludedFromRandom.addAll(that.template().randomBlacklist().entries());
-
-			if (replacedOrigins || replacedExcludedFromRandom) {
+			if (!replacedFields.isEmpty()) {
 				Simula.LOGGER.warn(
-					"The data of the {} of layer \"{}\" from data pack [{}] has been replaced with data from data pack [{}]!",
-					(replacedOrigins && replacedExcludedFromRandom ? "'origins' and 'excluded_from_random' fields" : (replacedOrigins ? "'origin'" : "'excluded_from_random'") + " field"),
+					"The data of the {} {} of layer \"{}\" from data pack [{}] has been replaced with data from data pack [{}]!",
+					MiscUtil.allKeys(replacedFields),
+					replacedFields.size() > 1 ? "fields" : "field",
 					this.id(),
 					this.source(),
 					that.source()
@@ -267,8 +261,8 @@ public record Layer(List<LayerEntry> origins, TagLike<OriginHolder> randomBlackl
 				that.id(),
 				that.source(),
 				new Template(
-					new LayerEntry.File(origins, replacedOrigins),
-					new TagFile(excludedFromRandom, replacedExcludedFromRandom),
+					origins,
+					randomBlacklist,
 					that.template().defaultOrigin(),
 					that.template().properties()
 				)

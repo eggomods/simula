@@ -23,17 +23,6 @@ repositories {
 			includeGroup "maven.modrinth"
 		}
 	}
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = "CurseForge"
-				url = "https://cursemaven.com"
-			}
-		}
-		filter {
-			includeGroup "curse.maven"
-		}
-	}
 	maven {
 		name = "ParchmentMC"
 		url = "https://maven.parchmentmc.org"
@@ -95,8 +84,7 @@ dependencies {
 	modImplementation("dev.isxander:yet-another-config-lib:${project.yacl_version}")
 	modImplementation("com.terraformersmc:modmenu:${project.modmenu_version}")
 
-	//	TODO: Replace with Modrinth's maven once Kaya is approved
-	include(modImplementation("curse.maven:kaya-1768701:${project.kaya_version}-sources-9430738"))
+	include(modImplementation("maven.modrinth:kaya:${project.kaya_version}"))
 
 }
 

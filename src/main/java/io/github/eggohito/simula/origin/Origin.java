@@ -4,14 +4,13 @@ import com.google.common.base.Suppliers;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.eggohito.kaya.codec.KayaCodecs;
-import io.github.eggohito.kaya.codec.KayaStreamCodecs;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidatable;
 import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.provider.custom.bool.BooleanProvider;
 import io.github.eggohito.kaya.provider.custom.bool.ConstantBooleanProvider;
+import io.github.eggohito.kaya.registry.tag.KayaTagLikes;
 import io.github.eggohito.kaya.util.ComponentUtil;
 import io.github.eggohito.kaya.util.tag.TagLike;
 import net.minecraft.Util;
@@ -30,7 +29,7 @@ public record Origin(Display display, TagLike<PowerHolder<?>> powers, Supplier<I
 
 	public static final MapCodec<Origin> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 		Display.MAP_CODEC.forGetter(Origin::display),
-		KayaCodecs.POWER_TAG_LIKE.optionalFieldOf("powers", TagLike.empty()).forGetter(Origin::powers),
+		KayaTagLikes.POWER.codec().optionalFieldOf("powers", TagLike.empty()).forGetter(Origin::powers),
 		ItemStack.STRICT_SINGLE_ITEM_CODEC.optionalFieldOf("icon", ItemStack.EMPTY).forGetter(Origin::icon),
 		Impact.CODEC.optionalFieldOf("impact", Impact.Default.NONE).forGetter(Origin::impact),
 		BooleanProvider.CODEC.optionalFieldOf("hidden", new ConstantBooleanProvider(false)).forGetter(Origin::hidden),
@@ -41,7 +40,7 @@ public record Origin(Display display, TagLike<PowerHolder<?>> powers, Supplier<I
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Origin> STREAM_CODEC = StreamCodec.composite(
 		Display.STREAM_CODEC, Origin::display,
-		KayaStreamCodecs.POWER_TAG_LIKE, Origin::powers,
+		KayaTagLikes.POWER.streamCodec(), Origin::powers,
 		ItemStack.OPTIONAL_STREAM_CODEC, Origin::icon,
 		Impact.STREAM_CODEC, Origin::impact,
 		BooleanProvider.STREAM_CODEC, Origin::hidden,

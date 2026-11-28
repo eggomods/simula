@@ -5,30 +5,23 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.eggohito.kaya.codec.KayaStreamCodecs;
 import io.github.eggohito.kaya.codec.MultiAlternativeCodec;
 import io.github.eggohito.kaya.condition.Condition;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidatable;
 import io.github.eggohito.kaya.context.ContextValidator;
+import io.github.eggohito.kaya.util.SuggestionProviderHelper;
 import io.github.eggohito.kaya.util.alias.CustomRegistryAlias;
 import io.github.eggohito.kaya.util.tag.TagLike;
 import io.github.eggohito.simula.Simula;
-import io.github.eggohito.simula.codec.SimulaCodecs;
-import io.github.eggohito.simula.codec.SimulaStreamCodecs;
 import io.github.eggohito.simula.origin.OriginHolder;
-import io.github.eggohito.simula.origin.manager.OriginManager;
-import io.github.eggohito.simula.util.SuggestionProviderHelper;
-import net.minecraft.commands.SharedSuggestionProvider;
+import io.github.eggohito.simula.registry.tag.SimulaTagLikes;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagEntry;
-import org.apache.commons.lang3.mutable.Mutable;
-import org.apache.commons.lang3.mutable.MutableObject;
 
 import java.util.List;
-import java.util.Optional;
 
 //  TODO: possibly expose this interface for custom layer entry types?
 public sealed interface LayerEntry extends ContextValidatable {
@@ -49,12 +42,12 @@ public sealed interface LayerEntry extends ContextValidatable {
 
 		public static final MapCodec<Conditioned> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			Condition.CODEC.fieldOf("condition").forGetter(Conditioned::condition),
-			SimulaCodecs.ORIGIN_TAG_LIKE.fieldOf("entries").forGetter(Conditioned::entries)
+			SimulaTagLikes.ORIGIN.codec().fieldOf("entries").forGetter(Conditioned::entries)
 		).apply(instance, Conditioned::new));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, Conditioned> STREAM_CODEC = StreamCodec.composite(
 			Condition.STREAM_CODEC, Conditioned::condition,
-			SimulaStreamCodecs.ORIGIN_TAG_LIKE, Conditioned::entries,
+			SimulaTagLikes.ORIGIN.streamCodec(), Conditioned::entries,
 			Conditioned::new
 		);
 
@@ -90,17 +83,17 @@ public sealed interface LayerEntry extends ContextValidatable {
 
 	}
 
-	record Constant(TagEntry entry) implements LayerEntry {
+	record Constant(TagLike<OriginHolder> entries) implements LayerEntry {
 
 		public static final MapCodec<Constant> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
-			.group(TagEntry.CODEC.fieldOf("entry").forGetter(Constant::entry))
+			.group(SimulaTagLikes.ORIGIN.codec().fieldOf("entries").forGetter(Constant::entries))
 			.apply(instance, Constant::new)
 		);
 
-		public static final Codec<Constant> INLINE_CODEC = TagEntry.CODEC.xmap(Constant::new, Constant::entry);
+		public static final Codec<Constant> INLINE_CODEC = SimulaTagLikes.ORIGIN.codec().xmap(Constant::new, Constant::entries);
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, Constant> STREAM_CODEC = StreamCodec.composite(
-			KayaStreamCodecs.TAG_ENTRY, Constant::entry,
+			SimulaTagLikes.ORIGIN.streamCodec(), Constant::entries,
 			Constant::new
 		);
 
@@ -118,31 +111,17 @@ public sealed interface LayerEntry extends ContextValidatable {
 
 		@Override
 		public List<OriginHolder> getOrigins() {
-			return this.getOrigin()
-				.map(List::of)
-				.orElse(List.of());
+			return entries().elements();
 		}
 
 		@Override
 		public void suggestIds(SuggestionsBuilder builder) {
-			this.getOrigin()
-				.map(OriginHolder::id)
-				.map(ResourceLocation::toString)
-				.ifPresent(id -> SharedSuggestionProvider.suggest(List.of(id), builder));
+			SuggestionProviderHelper.suggestResources(entries().elements(), builder, OriginHolder::id);
 		}
 
 		@Override
 		public void validate(ContextValidator validator) {
-			OriginManager.TAG_VALIDATOR.validateEntry(entry()).resultOrPartial(validator.forChild(".entry")::reportProblem);
-		}
-
-		private Optional<OriginHolder> getOrigin() {
-
-			Mutable<OriginHolder> result = new MutableObject<>();
-			entry().build(OriginManager.TAG_LOOKUP, result::setValue);
-
-			return Optional.ofNullable(result.getValue());
-
+			entries().validate(validator.forChild(".entry"));
 		}
 
 	}
@@ -178,6 +157,19 @@ public sealed interface LayerEntry extends ContextValidatable {
 		@Override
 		public void validate(ContextValidator validator) {
 			ContextValidatable.validate(entries(), validator, index -> ".entries[" + index + "]");
+		}
+
+		public File merge(File that) {
+
+			List<LayerEntry> entries = new ObjectArrayList<>();
+
+			if (!that.replace()) {
+				entries.addAll(this.entries());
+			}
+
+			entries.addAll(that.entries());
+			return new File(entries, that.replace());
+
 		}
 
 	}

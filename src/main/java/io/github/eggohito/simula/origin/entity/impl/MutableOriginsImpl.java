@@ -3,6 +3,8 @@ package io.github.eggohito.simula.origin.entity.impl;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.DataResult;
 import io.github.eggohito.kaya.context.Context;
+import io.github.eggohito.kaya.context.ContextHelper;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.power.PowerIdentifier;
 import io.github.eggohito.kaya.power.entity.MutablePowers;
@@ -17,8 +19,6 @@ import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.origin.entity.MutableOrigins;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.attachment.SimulaEntityAttachments;
-import io.github.eggohito.simula.util.ContextHelper;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -208,8 +208,8 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 
 	@ApiStatus.Internal
 	public static void init() {
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.addPhaseOrdering(LayerManager.ID, ID);
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(ID, MutableOriginsImpl::onPackContentsSync);
+		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(LayerManager.ID, ID);
+		ServerResourceLoadingEvents.RELOAD.register(ID, MutableOriginsImpl::onPackContentsSync);
 	}
 
 	private static void onPackContentsSync(ServerPlayer player, boolean joined) {
@@ -246,7 +246,7 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 		}
 
 		// TODO: check for fake players before setting the attachment and sending the clientbound packet for opening
-		//       the choosing screen
+		//  the choosing screen
 		else {
 			player.setAttached(SimulaEntityAttachments.SELECTING_ORIGIN, Unit.INSTANCE);
 		}
