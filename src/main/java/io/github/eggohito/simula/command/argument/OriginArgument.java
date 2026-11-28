@@ -13,7 +13,6 @@ import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -43,7 +42,17 @@ public record OriginArgument(Optional<String> source) implements ArgumentType<Or
 			}
 
 			else {
-				return SharedSuggestionProvider.suggestResource(OriginManager.getInstance().keys(), builder);
+
+				for (var origin : OriginManager.getInstance().values()) {
+
+					if (!origin.special()) {
+						builder.suggest(origin.id().toString());
+					}
+
+				}
+
+				return builder.buildFuture();
+
 			}
 
 		}
