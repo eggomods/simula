@@ -23,7 +23,7 @@ public record OriginsAttachment(ImmutableMap<LayerHolder, OriginHolder> origins,
 
 	public static final Codec<OriginsAttachment> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Entry.CODEC.listOf().comapFlatMap(Entry::unpackAll, Entry::packAll).fieldOf("origins").forGetter(OriginsAttachment::origins),
-		Codec.BOOL.optionalFieldOf("had_origins_before", false).forGetter(OriginsAttachment::hadOriginsBefore)
+		Codec.BOOL.fieldOf("had_origins_before").forGetter(OriginsAttachment::hadOriginsBefore)
 	).apply(instance, OriginsAttachment::new));
 
 	public static final StreamCodec<ByteBuf, OriginsAttachment> STREAM_CODEC = StreamCodec.composite(
