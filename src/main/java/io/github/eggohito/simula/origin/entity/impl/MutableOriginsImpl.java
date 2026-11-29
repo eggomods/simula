@@ -19,6 +19,7 @@ import io.github.eggohito.simula.origin.OriginHolder;
 import io.github.eggohito.simula.origin.entity.MutableOrigins;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.attachment.SimulaEntityAttachments;
+import io.github.eggohito.simula.util.PlayerUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
@@ -276,9 +277,8 @@ public final class MutableOriginsImpl extends AbstractOrigins implements Mutable
 			mutable.onChosen(hadOriginsBefore);
 		}
 
-		// TODO: check for fake players before setting the attachment and sending the clientbound packet for opening
-		//  the choosing screen
-		else {
+		else if (!PlayerUtil.isFake(player)) {
+			//  TODO: send a clientbound packet to open the choose origin screen
 			player.setAttached(SimulaEntityAttachments.SELECTING_ORIGIN, Unit.INSTANCE);
 		}
 

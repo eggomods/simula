@@ -85,6 +85,7 @@ dependencies {
 	modImplementation("com.terraformersmc:modmenu:${project.modmenu_version}")
 
 	include(modImplementation("maven.modrinth:kaya:${project.kaya_version}"))
+	modCompileOnly("maven.modrinth:carpet:${project.carpet_version}")
 
 }
 
