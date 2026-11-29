@@ -10,6 +10,7 @@ import io.github.eggohito.simula.registry.attachment.SimulaEntityAttachments;
 import io.github.eggohito.simula.registry.command.SimulaArgumentTypes;
 import io.github.eggohito.simula.registry.condition.SimulaConditionTypes;
 import io.github.eggohito.simula.registry.power.SimulaPowerTypes;
+import io.github.eggohito.simula.registry.predicate.SimulaLootItemConditionTypes;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
@@ -45,6 +46,7 @@ public class Simula implements ModInitializer {
 
 		SimulaConditionTypes.registerAll();
 		SimulaPowerTypes.registerAll();
+		SimulaLootItemConditionTypes.registerAll();
 
 		OriginManager.getInstance().init();
 		LayerManager.getInstance().init();
