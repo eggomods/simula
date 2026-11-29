@@ -50,4 +50,19 @@ public sealed abstract class AbstractOrigins implements Origins permits OriginsI
 		return this.getOrigin(layer) != OriginHolder.EMPTY;
 	}
 
+	@Override
+	public boolean hasOrigin(OriginHolder origin) {
+
+		for (var candidate : this.origins.values()) {
+
+			if (candidate.equals(origin)) {
+				return true;
+			}
+
+		}
+
+		return false;
+
+	}
+
 }

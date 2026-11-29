@@ -8,6 +8,7 @@ import io.github.eggohito.simula.network.packet.SimulaPackets;
 import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.attachment.SimulaEntityAttachments;
 import io.github.eggohito.simula.registry.command.SimulaArgumentTypes;
+import io.github.eggohito.simula.registry.condition.SimulaConditionTypes;
 import io.github.eggohito.simula.registry.power.SimulaPowerTypes;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -42,6 +43,7 @@ public class Simula implements ModInitializer {
 		SimulaArgumentTypes.registerAll();
 		SimulaEntityAttachments.registerAll();
 
+		SimulaConditionTypes.registerAll();
 		SimulaPowerTypes.registerAll();
 
 		OriginManager.getInstance().init();
