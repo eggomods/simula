@@ -38,18 +38,12 @@ public record OriginArgument(Optional<String> layerArgumentName) implements Argu
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
 
 		try {
-
-			if (layerArgumentName().isPresent()) {
-				return context.getArgument(layerArgumentName().orElseThrow(), LayerHolder.class).suggestIds(builder);
-			}
-
-			else {
-				return OriginHolder.suggestIds(OriginManager.getInstance().values(), builder);
-			}
-
+			return layerArgumentName()
+				.map(name -> context.getArgument(name, LayerHolder.class).suggestOrigins(builder))
+				.orElseGet(() -> OriginManager.fillSuggestions(builder));
 		}
 
-		catch (Exception ignored) {
+		catch (Throwable ignored) {
 			return Suggestions.empty();
 		}
 

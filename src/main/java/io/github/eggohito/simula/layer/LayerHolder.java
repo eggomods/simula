@@ -78,10 +78,10 @@ public record LayerHolder(ResourceLocation id, Layer value, Layer.Display displa
 		return this.value().getOrigins();
 	}
 
-	public CompletableFuture<Suggestions> suggestIds(SuggestionsBuilder builder) {
+	public CompletableFuture<Suggestions> suggestOrigins(SuggestionsBuilder builder) {
 
 		for (var entry : value().origins()) {
-			entry.suggestIds(builder);
+			entry.suggestOrigins(builder);
 		}
 
 		return builder.buildFuture();

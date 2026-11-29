@@ -15,7 +15,6 @@ import io.github.eggohito.simula.layer.manager.LayerManager;
 import io.github.eggohito.simula.util.ArgumentTypeUtil;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -23,7 +22,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 public record LayerArgument(boolean enabledOnly) implements ArgumentType<LayerHolder> {
@@ -34,7 +32,7 @@ public record LayerArgument(boolean enabledOnly) implements ArgumentType<LayerHo
 		ResourceLocation id = ResourceLocation.readNonEmpty(reader);
 		LayerHolder layer = LayerManager.getInstance().getForCommands(id);
 
-		if (this.isEnabled(layer)) {
+		if (this.isAllowed(layer)) {
 			return layer;
 		}
 
@@ -46,22 +44,7 @@ public record LayerArgument(boolean enabledOnly) implements ArgumentType<LayerHo
 
 	@Override
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-
-		SharedSuggestionProvider.filterResources(
-			LayerManager.getInstance().values(),
-			builder.getRemaining().toLowerCase(Locale.ROOT),
-			LayerHolder::id,
-			layer -> {
-
-				if (this.isEnabled(layer)) {
-					builder.suggest(layer.id().toString(), layer.display().name());
-				}
-
-			}
-		);
-
-		return builder.buildFuture();
-
+		return LayerManager.fillSuggestions(builder, this::isAllowed);
 	}
 
 	public static LayerArgument enabledLayer() {
@@ -76,7 +59,7 @@ public record LayerArgument(boolean enabledOnly) implements ArgumentType<LayerHo
 		return context.getArgument(name, LayerHolder.class);
 	}
 
-	private boolean isEnabled(LayerHolder layer) {
+	private boolean isAllowed(LayerHolder layer) {
 		return !this.enabledOnly()
 			|| layer.value().properties().enabled();
 	}

@@ -14,6 +14,7 @@ import io.github.eggohito.kaya.util.alias.CustomRegistryAlias;
 import io.github.eggohito.kaya.util.tag.TagLike;
 import io.github.eggohito.simula.Simula;
 import io.github.eggohito.simula.origin.OriginHolder;
+import io.github.eggohito.simula.origin.manager.OriginManager;
 import io.github.eggohito.simula.registry.tag.SimulaTagLikes;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -35,7 +36,7 @@ public sealed interface LayerEntry extends ContextValidatable {
 
 	List<OriginHolder> getOrigins();
 
-	void suggestIds(SuggestionsBuilder builder);
+	void suggestOrigins(SuggestionsBuilder builder);
 
 	record Conditioned(Condition condition, TagLike<OriginHolder> entries) implements LayerEntry {
 
@@ -70,8 +71,8 @@ public sealed interface LayerEntry extends ContextValidatable {
 		}
 
 		@Override
-		public void suggestIds(SuggestionsBuilder builder) {
-			OriginHolder.suggestIds(entries().elements(), builder);
+		public void suggestOrigins(SuggestionsBuilder builder) {
+			OriginManager.fillSuggestions(entries().elements(), builder);
 		}
 
 		@Override
@@ -114,8 +115,8 @@ public sealed interface LayerEntry extends ContextValidatable {
 		}
 
 		@Override
-		public void suggestIds(SuggestionsBuilder builder) {
-			OriginHolder.suggestIds(entries().elements(), builder);
+		public void suggestOrigins(SuggestionsBuilder builder) {
+			OriginManager.fillSuggestions(entries().elements(), builder);
 		}
 
 		@Override
